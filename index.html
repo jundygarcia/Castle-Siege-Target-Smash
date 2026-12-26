@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Castle Siege: Target Smash</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    #hud {
+      position: fixed; top: 12px; left: 0; right: 0;
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;
+      pointer-events: none; z-index: 10;
+      font-family: 'Press Start 2P', monospace;
+    }
+    .stat {
+      background: rgba(10, 10, 40, 0.7);
+      border: 3px solid #ffd54a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #ffffff;
+      font-size: 13px;
+      text-shadow: 2px 2px 0 #000;
+      box-shadow: 0 4px 0 #b8860b;
+    }
+    .stat span { color: #ffd54a; margin-left: 6px; }
+    .stat.danger span { color: #ff5252; }
+    #message {
+      position: fixed; top: 100px; left: 0; right: 0;
+      text-align: center; white-space: pre-line;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 22px; line-height: 1.8;
+      color: #ffd54a;
+      text-shadow: 3px 3px 0 #000, -1px -1px 0 #000;
+      pointer-events: none; z-index: 10;
+    }
+    #message.hidden { display: none; }
+    #pause-btn {
+      pointer-events: none;
+      position: fixed; bottom: 16px; right: 16px; z-index: 20;
+      font-family: 'Press Start 2P', monospace; font-size: 13px;
+      color: #fff; background: rgba(10, 10, 40, 0.75);
+      border: 3px solid #ffd54a; border-radius: 10px;
+      padding: 12px 16px; cursor: pointer;
+      text-shadow: 2px 2px 0 #000; box-shadow: 0 4px 0 #b8860b;
+    }
+    #pause-btn:hover { background: #ffd54a; color: #000; text-shadow: none; }
+    #pause-btn.hidden { display: none; }
+    #fullscreen-btn {
+      position: fixed; bottom: 16px; left: 16px; z-index: 40;
+      font-family: 'Press Start 2P', monospace; font-size: 13px;
+      color: #fff; background: rgba(10, 10, 40, 0.75);
+      border: 3px solid #ffd54a; border-radius: 10px;
+      padding: 12px 16px; cursor: pointer;
+      text-shadow: 2px 2px 0 #000; box-shadow: 0 4px 0 #b8860b;
+    }
+    #fullscreen-btn:hover { background: #ffd54a; color: #000; text-shadow: none; }
+    #pause-menu {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: rgba(0, 0, 20, 0.75);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      font-family: 'Press Start 2P', monospace;
+    }
+    #pause-menu.hidden { display: none; }
+    #pause-menu h2 {
+      color: #ffd54a; font-size: 28px; margin: 0 0 12px;
+      text-shadow: 3px 3px 0 #000;
+    }
+    .menu-btn {
+      width: 280px; padding: 16px 0;
+      font-family: 'Press Start 2P', monospace; font-size: 15px;
+      color: #fff; background: #1b5e20;
+      border: 3px solid #ffd54a; border-radius: 10px;
+      cursor: pointer; text-shadow: 2px 2px 0 #000; box-shadow: 0 5px 0 #b8860b;
+    }
+    .menu-btn:hover { background: #ffd54a; color: #000; text-shadow: none; }
+    @media (max-width: 700px) {
+      .stat { font-size: 9px; padding: 7px 9px; }
+      #message { font-size: 14px; top: 90px; }
+    }
+  </style>
+</head>
+<body>
+  <a-scene shadow="type: pcfsoft"
+           fog="type: exponential; color: #b8d8f0; density: 0.015"
+           xr-mode-ui="enabled: false"
+           keyboard-shortcuts="enterVR: false">
+
+    <a-assets>
+      <img id="sky-tex" src="assets/clear-sunny-sky.jpg">
+      <img id="ground-tex" src="assets/concrete_floor_damaged_01_diff_4k.jpg">
+      <img id="brick-tex" src="assets/broken_brick_wall_diff_4k.jpg">
+      <img id="metal-tex" src="assets/rusty_metal_grid_diff_4k.jpg">
+    </a-assets>
+
+    <a-sky material="src: #sky-tex; fog: false" rotation="0 64 0"></a-sky>
+
+    <a-plane position="0 0 0"
+             rotation="-90 0 0"
+             width="200"
+             height="200"
+             material="src: #ground-tex; repeat: 25 25; color: #6e9e4c; roughness: 0.95; metalness: 0.0"
+             shadow="receive: true">
+    </a-plane>
+
+    <a-light type="ambient" color="#dceeff" intensity="0.45"></a-light>
+    <a-light type="directional"
+             position="6 14 8"
+             intensity="1.1"
+             color="#fff5e0"
+             castShadow="true"
+             shadow-mapSize="2048 2048">
+    </a-light>
+
+    <a-entity id="castle" position="0 0 -16">
+      <a-box position="0 2 0" width="8" height="4" depth="3"
+             material="src: #brick-tex; repeat: 3 2; color: #b8b8b8; roughness: 0.9; metalness: 0.05"
+             shadow="cast: true; receive: true"></a-box>
+      <a-cylinder position="-4.5 3 0" radius="1" height="6"
+                  material="src: #brick-tex; repeat: 2 3; color: #a0a0a0; roughness: 0.9; metalness: 0.05"
+                  shadow="cast: true; receive: true"></a-cylinder>
+      <a-cylinder position="4.5 3 0" radius="1" height="6"
+                  material="src: #brick-tex; repeat: 2 3; color: #a0a0a0; roughness: 0.9; metalness: 0.05"
+                  shadow="cast: true; receive: true"></a-cylinder>
+      <a-cone position="-4.5 7 0" radius-bottom="1.35" height="2.2"
+              material="color: #8f2d24; roughness: 0.6; metalness: 0.1"
+              shadow="cast: true; receive: true"></a-cone>
+      <a-cone position="4.5 7 0" radius-bottom="1.35" height="2.2"
+              material="color: #8f2d24; roughness: 0.6; metalness: 0.1"
+              shadow="cast: true; receive: true"></a-cone>
+      <a-box position="0 1 1.55" width="1.5" height="2" depth="0.12"
+             material="src: #metal-tex; repeat: 1 2; color: #5d4037; roughness: 0.8; metalness: 0.2"
+             shadow="cast: true; receive: true"></a-box>
+    </a-entity>
+
+    <a-camera position="0 1.6 0" look-controls="pointerLockEnabled: true">
+      <a-cursor raycaster="objects: .target"
+                material="color: #ffffff; shader: flat"
+                geometry="primitive: ring; radiusInner: 0.015; radiusOuter: 0.025">
+      </a-cursor>
+    </a-camera>
+
+  </a-scene>
+
+  <div id="hud">
+    <div class="stat">LEVEL<span id="ui-level">MEDIUM</span></div>
+    <div class="stat">SCORE<span id="ui-score">0</span></div>
+    <div class="stat" id="ui-time-box">TIME<span id="ui-time">0</span></div>
+    <div class="stat">COMBO<span id="ui-combo">x1</span></div>
+    <div class="stat">BEST<span id="ui-best">0</span></div>
+    <div class="stat" id="ui-hp-box">CASTLE<span id="ui-hp"></span></div>
+  </div>
+  <div id="message" class="hidden"></div>
+
+  <button id="pause-btn" class="hidden">ESC = PAUSE</button>
+  <div id="pause-menu" class="hidden">
+    <h2>PAUSED</h2>
+    <button id="resume-btn" class="menu-btn">RESUME</button>
+    <button id="restart-btn" class="menu-btn">RESTART</button>
+    <button id="menu-btn" class="menu-btn">MAIN MENU</button>
+  </div>
+
+  <button id="fullscreen-btn">[F] FULLSCREEN</button>
+
+  <script>
+    (function () {
+      var fsBtn = document.getElementById('fullscreen-btn');
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(function () {});
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+
+      fsBtn.addEventListener('click', function () {
+        toggleFullscreen();
+        fsBtn.blur();
+      });
+
+      document.addEventListener('fullscreenchange', function () {
+        fsBtn.textContent = document.fullscreenElement ? '[F] EXIT FULL' : '[F] FULLSCREEN';
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'f' || e.key === 'F') {
+          toggleFullscreen();
+        }
+      });
+    })();
+  </script>
+  <script src="game.js"></script>
+</body>
+</html>
